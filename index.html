@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Phố Cổ Hội An</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Be Vietnam Pro', sans-serif;
+    }
+
+    .title-font {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .lantern {
+      animation: sway 3s ease-in-out infinite;
+    }
+
+    @keyframes sway {
+
+      0%,
+      100% {
+        transform: rotate(-5deg);
+      }
+
+      50% {
+        transform: rotate(5deg);
+      }
+    }
+
+    .puzzle-piece {
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+      transform: rotateY(0deg) scale(1);
+    }
+
+    .puzzle-piece.revealed {
+      transform: rotateY(180deg) scale(1);
+    }
+
+    .puzzle-piece:hover {
+      transform: rotateY(0deg) scale(1.05);
+      z-index: 10;
+    }
+
+    .puzzle-piece.revealed:hover {
+      transform: rotateY(180deg) scale(1.05);
+      z-index: 10;
+    }
+
+    .puzzle-piece.active-piece {
+      outline: 4px solid #fcd34d;
+      outline-offset: -4px;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+      z-index: 10;
+      transform: rotateY(0deg) scale(1.02);
+    }
+
+    .puzzle-piece.revealed.active-piece {
+      transform: rotateY(180deg) scale(1.02);
+    }
+
+    .puzzle-front,
+    .puzzle-back {
+      backface-visibility: hidden;
+      position: absolute;
+      inset: 0;
+    }
+
+    .puzzle-back {
+      transform: rotateY(180deg);
+    }
+
+    .option-btn {
+      transition: all 0.3s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      color: white !important;
+      animation: pulse-correct 0.5s ease;
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      color: white !important;
+      animation: shake 0.5s ease;
+    }
+
+    @keyframes pulse-correct {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      25% {
+        transform: translateX(-5px);
+      }
+
+      75% {
+        transform: translateX(5px);
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .glow {
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+      from {
+        box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+      }
+
+      to {
+        box-shadow: 0 0 40px rgba(251, 191, 36, 0.6);
+      }
+    }
+
+    @keyframes fireworks-burst {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+      }
+    }
+
+    .fireworks {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      font-size: 4.5rem;
+      font-weight: bold;
+      filter: drop-shadow(0 0 12px rgba(255, 200, 0, 1)) drop-shadow(0 0 6px rgba(255, 150, 0, 0.8));
+      animation: fireworks-burst 1.2s ease-out forwards;
+      text-shadow: 0 0 10px rgba(255, 200, 0, 0.6);
+    }
+
+    @keyframes spin-fast {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .fireworks.spinning {
+      animation: fireworks-burst 1.2s ease-out, spin-fast 0.6s linear;
+    }
+
+    /* NÂNG CẤP: Hiệu ứng bao lì xì */
+    @keyframes envelopeFloat {
+      0% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+
+      100% {
+        transform: translateY(0px);
+      }
+    }
+
+    .envelope-container {
+      perspective: 1000px;
+    }
+
+    .envelope-card {
+      position: relative;
+      width: 180px;
+      height: 220px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      transform-style: preserve-3d;
+    }
+
+    .envelope-card:hover {
+      transform: scale(1.05);
+    }
+
+    .envelope-card.selected {
+      animation: envelopeFloat 0.5s ease infinite;
+    }
+
+    .envelope-front,
+    .envelope-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+    }
+
+    .envelope-front {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      border: 4px solid #b91c1c;
+      transform: rotateY(0deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .envelope-back {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      border: 4px solid #d97706;
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .envelope-card.flipped .envelope-front {
+      transform: rotateY(180deg);
+    }
+
+    .envelope-card.flipped .envelope-back {
+      transform: rotateY(0deg);
+    }
+
+    .gold-stripe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      height: 12px;
+      background: linear-gradient(90deg, #fbbf24 0%, #fcd34d 50%, #fbbf24 100%);
+      border-radius: 6px;
+      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.5);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 40px solid transparent;
+      border-right: 40px solid transparent;
+      border-bottom: 30px solid #b91c1c;
+      transition: transform 0.3s ease;
+    }
+
+    .envelope-card:hover .envelope-flap {
+      transform: translateX(-50%) rotateX(20deg);
+    }
+
+    @keyframes rewardGlow {
+      0% {
+        box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 40px rgba(251, 191, 36, 0.8);
+      }
+
+      100% {
+        box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+      }
+    }
+
+    .reward-highlight {
+      animation: rewardGlow 1.5s ease-in-out infinite;
+    }
+
+    /* NÂNG CẤP: Modal chọn lì xì đẹp hơn */
+    .reward-modal {
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.95), rgba(146, 64, 14, 0.95));
+      backdrop-filter: blur(10px);
+      border: 3px solid #fbbf24;
+      border-radius: 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .reward-title {
+      text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .instruction-badge {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #7b341e;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 999px;
+      display: inline-block;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    /* NÂNG CẤP: Thông báo phần thưởng */
+    .reward-notification {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      padding: 30px 50px;
+      border-radius: 100px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      z-index: 1000;
+      animation: rewardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+      border: 5px solid white;
+    }
+
+    @keyframes rewardPop {
+      0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0;
+      }
+
+      70% {
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .reward-emoji {
+      font-size: 80px;
+      line-height: 1;
+      margin-bottom: 15px;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3));
+    }
+
+    .reward-text {
+      font-size: 28px;
+      font-weight: bold;
+      color: #7b341e;
+      text-shadow: 0 2px 4px rgba(255, 255, 255, 0.3);
+    }
+
+    .reward-description {
+      font-size: 16px;
+      color: #92400e;
+      margin-top: 8px;
+    }
+
+    /* FUN UPGRADES: praise banner, stars, mascot, sound toggle */
+    #praise-banner {
+      position: fixed;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      background: linear-gradient(90deg, #fff7ed, #ffedd5);
+      padding: 18px 28px;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      z-index: 1200;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(.2, .9, .3, 1);
+    }
+
+    #praise-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    #praise-banner .praise-text {
+      font-size: 22px;
+      color: #7b341e;
+      font-weight: 800;
+    }
+
+    .star-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .star {
+      font-size: 22px;
+      opacity: 0.25;
+      transform: scale(0.9);
+      transition: all 0.35s ease;
+    }
+
+    .star.on {
+      opacity: 1;
+      transform: scale(1.15);
+      text-shadow: 0 6px 12px rgba(251, 191, 36, 0.4);
+    }
+
+    .mascot {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      font-size: 44px;
+      z-index: 1100;
+      transform-origin: 50% 80%;
+      transition: transform 0.5s ease;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .mascot.happy {
+      transform: translateY(-6px) rotate(-6deg) scale(1.08);
+    }
+
+    .sound-toggle {
+      cursor: pointer;
+      font-size: 18px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    /* NÂNG CẤP: Golden Question Theme */
+    .golden-question {
+      background: linear-gradient(135deg, #78350f 0%, #92400e 50%, #78350f 100%) !important;
+      border: 6px solid #fbbf24 !important;
+      box-shadow: 0 0 50px rgba(251, 191, 36, 0.4), inset 0 0 30px rgba(251, 191, 36, 0.2) !important;
+      animation: golden-glow 2s infinite alternate !important;
+    }
+
+    @keyframes golden-glow {
+      from {
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.3);
+      }
+
+      to {
+        box-shadow: 0 0 60px rgba(251, 191, 36, 0.7);
+      }
+    }
+
+    .golden-text {
+      background: linear-gradient(to right, #fde68a, #fbbf24, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .puzzle-complete-msg {
+      animation: pop-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes pop-in {
+      0% {
+        transform: scale(0);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="h-full">
+  <div id="app" class="h-full overflow-auto"
+    style="background: linear-gradient(135deg, #fef3c7 0%, #fde047 25%, #fcd34d 50%, #fbbf24 75%, #f59e0b 100%);">
+    <!-- Decorative Lanterns -->
+    <div class="fixed top-4 left-4 lantern text-4xl" style="animation-delay: 0s;">🏮</div>
+    <div class="fixed top-4 right-4 lantern text-4xl" style="animation-delay: 0.5s;">🏮</div>
+    <div class="fixed top-20 left-20 lantern text-2xl opacity-70" style="animation-delay: 1s;">🏮</div>
+    <div class="fixed top-20 right-20 lantern text-2xl opacity-70" style="animation-delay: 1.5s;">🏮</div>
+
+    <!-- Floating decorations -->
+    <div class="fixed top-10 left-8 text-6xl animate-bounce pointer-events-none"
+      style="animation-delay: 0s; animation-duration: 2s;">🏮</div>
+    <div class="fixed top-16 right-10 text-5xl animate-bounce pointer-events-none"
+      style="animation-delay: 0.3s; animation-duration: 2.2s;">🎋</div>
+    <div class="fixed bottom-20 left-6 text-4xl animate-pulse pointer-events-none">✨</div>
+    <div class="fixed bottom-16 right-8 text-5xl animate-bounce pointer-events-none"
+      style="animation-delay: 0.6s; animation-duration: 2.4s;">🎊</div>
+
+    <!-- Score Panel (Top-left) -->
+    <div id="score-panel"
+      class="fixed left-4 top-4 z-60 bg-amber-50/60 backdrop-blur-sm border border-amber-400/40 rounded-xl px-3 py-2 shadow-lg text-amber-900 font-bold flex items-center justify-between"
+      style="width:200px">
+      <div style="flex:1">
+        <div style="font-size:12px; color:#76350a;">Điểm của bạn</div>
+        <div id="score-panel-points" style="font-size:20px; font-weight:700;">0</div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:6px; color:#6b2b10">
+          <span>Mảnh:</span><span id="score-panel-pieces">0/4</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:#6b2b10">
+          <span>Bonus:</span><span id="score-panel-bonus">0</span>
+        </div>
+      </div>
+      <div style="margin-left:8px; display:flex; flex-direction:column; gap:6px; align-items:center;">
+        <div id="sound-toggle" class="sound-toggle" title="Bật/Tắt âm" onclick="toggleSound()">🔊</div>
+      </div>
+    </div>
+
+    <div class="min-h-full flex flex-col items-center justify-start py-4 px-4 max-w-7xl mx-auto">
+      <!-- Header -->
+      <div class="text-center mb-8 fade-in w-full">
+        <h1 id="game-title" class="title-font text-4xl md:text-5xl font-bold mb-2 drop-shadow-lg"
+          style="background: linear-gradient(135deg, #fbbf24, #f97316, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+          🏮 Khám Phá Phố Cổ Hội An 🏮</h1>
+        <p class="text-amber-950 text-base md:text-lg font-bold drop-shadow-lg text-center">✨ Trả lời câu hỏi → Mở mảnh
+          ghép! ✨</p>
+      </div>
+
+      <!-- Main Game Layout Container -->
+      <div id="main-game-layout"
+        class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 w-full">
+
+        <!-- Left Column: Puzzle and Progress -->
+        <div class="flex flex-col items-center gap-6 w-full lg:w-auto">
+          <!-- Star row -->
+          <div class="star-row" style="gap:10px;">
+            <div style="font-weight:800; color:#7b341e; margin-right:8px;">Sao:</div>
+            <div id="star-row" class="star-row">
+              <div class="star" id="star-1">⭐</div>
+              <div class="star" id="star-2">⭐</div>
+              <div class="star" id="star-3">⭐</div>
+              <div class="star" id="star-4">⭐</div>
+            </div>
+          </div>
+
+          <!-- Puzzle Grid -->
+          <div class="relative">
+            <div id="puzzle-container"
+              class="grid grid-cols-2 gap-2 w-72 h-72 md:w-96 md:h-96 rounded-2xl overflow-hidden glow bg-gradient-to-b from-orange-400/80 to-yellow-400/70 p-3 border-4 border-orange-600/70 shadow-2xl">
+            </div>
+            <div id="puzzle-helper-text" class="text-center mt-3 text-sm font-bold text-amber-950 animate-bounce">🔓 Mở
+              khoá hình ảnh bí ẩn!</div>
+            <div id="puzzle-complete-overlay"
+              class="hidden absolute inset-3 z-50 bg-amber-950/90 backdrop-blur-md rounded-xl flex items-center justify-center border-2 border-yellow-500/30 shadow-2xl">
+              <div class="text-center p-4 animate-bounce">
+                <div class="text-7xl mb-3">🎉</div>
+                <p class="text-orange-900 font-bold text-2xl drop-shadow-lg">WOW! Siêu đẹp!</p>
+                <p class="text-orange-800 text-sm mt-2">Bạn mở thành công rồi! 🏮</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress -->
+          <div class="flex items-center gap-3 bg-amber-950/20 px-4 py-2 rounded-full">
+            <span class="text-amber-900 font-bold text-sm">Tiến độ:</span>
+            <div class="flex gap-1.5">
+              <div id="progress-1" class="w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300"></div>
+              <div id="progress-2" class="w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300"></div>
+              <div id="progress-3" class="w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300"></div>
+              <div id="progress-4" class="w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300"></div>
+              <div id="progress-5" class="w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300"></div>
+            </div>
+            <span id="score-display" class="text-amber-900 font-bold text-sm ml-1">0/5</span>
+          </div>
+        </div>
+
+        <!-- Right Column: Questions and Feedback -->
+        <div id="game-column" class="w-full max-w-xl lg:mt-12">
+          <!-- Question Area -->
+          <div id="question-area"
+            class="w-full bg-gradient-to-br from-amber-900/60 via-orange-900/50 to-red-900/40 backdrop-blur-md rounded-3xl p-6 md:p-8 border-4 border-amber-600/40 shadow-2xl relative overflow-hidden min-h-[400px]">
+            <!-- Decorative background -->
+            <div class="absolute -top-20 -right-20 text-8xl opacity-10">🏮</div>
+
+            <!-- Question Number & Topic -->
+            <div class="flex items-center justify-between mb-4 relative z-10">
+              <span id="question-number"
+                class="bg-gradient-to-r from-amber-500 to-orange-500 text-amber-950 px-4 py-2 rounded-full text-sm font-bold shadow-lg">❓
+                Câu 1/5</span>
+              <span id="question-topic"
+                class="text-amber-300 text-xs font-bold bg-amber-950/50 px-3 py-1 rounded-full">🎯 Di sản văn hóa</span>
+            </div>
+
+            <!-- Question Text -->
+            <h2 id="question-text" class="text-white text-lg md:text-xl font-bold mb-6 leading-relaxed relative z-10">
+              Phố cổ Hội An được biết đến là:</h2>
+
+            <!-- Options -->
+            <div id="options-container" class="grid gap-3 mb-4 relative z-10"></div>
+
+            <!-- Feedback -->
+            <div id="feedback"
+              class="hidden mt-4 p-4 rounded-xl text-center text-sm md:text-base font-medium transform transition-all">
+              <p id="feedback-text" class="font-bold"></p>
+            </div>
+
+            <!-- Next Button -->
+            <button id="next-btn"
+              class="hidden w-full mt-6 py-3 px-4 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 text-amber-950 font-bold rounded-xl hover:from-amber-400 hover:via-orange-400 hover:to-pink-400 transition-all shadow-lg transform hover:scale-105">🚀
+              Câu tiếp theo!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NÂNG CẤP: Modal chọn lì xì đã được sửa -->
+      <div id="reward-popup" class="hidden fixed inset-0 flex items-center justify-center z-50">
+        <div class="reward-modal max-w-4xl mx-4 p-8">
+          <div class="text-center mb-8">
+            <p class="text-amber-300 font-bold text-3xl mb-4 reward-title">🎁 CHỌN LÌ XÌ MAY MẮN 🎁</p>
+            <p class="instruction-badge mb-6">👉 Hãy chọn một bao lì xì để khám phá phần thưởng bên trong! 👈</p>
+
+            <!-- NÂNG CẤP: 3 bao lì xì được căn giữa đẹp mắt -->
+            <div id="envelope-grid" class="flex justify-center items-center gap-8 flex-wrap pointer-events-auto"></div>
+
+            <!-- Nút xác nhận sau khi đã lật xem -->
+            <div class="mt-8 flex justify-center gap-4">
+              <button id="confirm-reward-btn"
+                class="hidden px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-xl hover:from-emerald-400 hover:to-teal-400 transition-all shadow-lg transform hover:scale-105"
+                onclick="selectReward()">✅ Xác nhận chọn lì xì này</button>
+              <button
+                class="px-6 py-2 bg-amber-700/50 text-amber-300 font-bold rounded-xl hover:bg-amber-700/70 transition-all"
+                onclick="closeRewardPopup()">🔙 Đóng</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NÂNG CẤP: Thông báo phần thưởng đã chọn -->
+      <div id="reward-notification" class="hidden reward-notification"></div>
+
+      <!-- Final Result -->
+      <div id="final-result"
+        class="hidden bg-gradient-to-br from-amber-900/40 to-orange-900/40 backdrop-blur-sm rounded-2xl p-8 border border-amber-600/30">
+        <div class="text-6xl mb-4 animate-bounce">🏆</div>
+        <h2 class="title-font text-3xl md:text-4xl font-bold mb-2 drop-shadow-lg"
+          style="background: linear-gradient(135deg, #fbbf24, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+          🎉 BẠN THẬT TUYỆT VỜI! 🎉</h2>
+        <p id="final-score" class="text-amber-200 text-xl font-bold mb-2">⭐ 5/5 Câu Đúng! ⭐</p>
+        <p class="text-amber-100 mb-6 text-base">Bạn là nhà khám phá Phố cổ Hội An xuất sắc!</p>
+
+
+        <button id="restart-btn"
+          class="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-amber-950 font-bold rounded-xl hover:from-amber-400 hover:to-orange-400 transition-all shadow-lg">🔄
+          Chơi lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Praise banner shown on correct answers -->
+  <div id="praise-banner">
+    <div style="font-size:34px;">🎉</div>
+    <div class="praise-text" id="praise-text">Tuyệt lắm!</div>
+  </div>
+
+  <!-- Mascot -->
+  <div id="mascot" class="mascot">🐣</div>
+
+  <!-- Background music: place your kahoot lobby mp3 at assets/kahoot-lobby.mp3 -->
+  <audio id="bg-music" src="Kahoot Lobby Music - QuickSounds.com.mp3" loop preload="auto"></audio>
+
+  <script>
+    // Quiz data
+    const quizData = [
+      {
+        question: "Phố cổ Hội An được biết đến là:",
+        options: [
+          "Khu nhà ở hiện đại",
+          "Khu công nghiệp lớn",
+          "Di sản văn hoá nổi tiếng của Việt Nam",
+          "Trung tâm thương mại lớn"
+        ],
+        correct: 2,
+        topic: "Di sản văn hóa"
+      },
+      {
+        question: "Khi tham quan phố cổ Hội An, du khách nên làm gì?",
+        options: [
+          "Giữ gìn vệ sinh môi trường",
+          "Xả rác xuống sông",
+          "Làm hư hại di tích",
+          "Viết, vẽ lên tường nhà cổ"
+        ],
+        correct: 0,
+        topic: "Ý thức du lịch"
+      },
+      {
+        question: "Hoạt động nào giúp phát huy giá trị văn hoá của phố cổ Hội An?",
+        options: [
+          "Vứt rác ra sông Hoài",
+          "Tổ chức lễ hội đèn lồng",
+          "Phá bỏ công trình cổ",
+          "Viết, vẽ lên tường di tích"
+        ],
+        correct: 1,
+        topic: "Bảo tồn văn hóa"
+      },
+      {
+        question: "Người dân địa phương có thể làm gì để bảo vệ phố cổ Hội An?",
+        options: [
+          "Bảo vệ các ngôi nhà cổ",
+          "Giữ gìn phong tục, văn hóa truyền thống",
+          "Tham gia các hoạt động bảo vệ môi trường",
+          "Tất cả các đáp án trên đều đúng"
+        ],
+        correct: 3,
+        topic: "Trách nhiệm cộng đồng"
+      },
+      {
+        question: "🌟 THỬ THÁCH VÀNG: Hình ảnh bạn vừa mở khoá là địa danh nào?",
+        options: [
+          "Cầu Vàng (Đà Nẵng)",
+          "Phố cổ Hội An",
+          "Cố đô Huế",
+          "Fansipan (Lào Cai)"
+        ],
+        correct: 0,
+        topic: "Đoán địa danh"
+      }
+    ];
+
+    // Hoi An image URL
+    const hoianImageUrl = "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&q=80";
+
+    // Game state
+    let currentQuestion = 0;
+    let score = 0;
+    let answeredQuestions = [false, false, false, false, false];
+    let attemptedQuestions = [false, false, false, false, false];
+    let givenRewards = [false, false, false, false, false];
+    let lives = 0;
+    let bonusPoints = 0;
+    let selectedReward = null;
+    let hintUsed = false;
+    let starCount = 0;
+    let soundEnabled = true;
+
+    // Initialize soundEnabled from localStorage
+    try { if (localStorage.getItem('soundEnabled') === '0') soundEnabled = false; } catch (e) { }
+
+    // Simple WebAudio sounds
+    let audioCtx = null;
+    function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function playTone(freq, type = 'sine', duration = 0.12, gain = 0.12) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      setTimeout(() => { try { o.stop() } catch (e) { } }, duration * 1000 + 30);
+    }
+    function playSound(type) {
+      if (!soundEnabled) return;
+      if (type === 'correct') {
+        // correct tone disabled per request
+        return;
+      } else if (type === 'wrong') {
+        playTone(220, 'square', 0.18, 0.14);
+      } else if (type === 'open') {
+        playTone(660, 'sine', 0.09, 0.12);
+      }
+    }
+
+    function toggleSound() { soundEnabled = !soundEnabled; try { localStorage.setItem('soundEnabled', soundEnabled ? '1' : '0'); } catch (e) { }; document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔈'; }
+
+    // Background music controls
+    function startBackgroundMusic() {
+      const a = document.getElementById('bg-music');
+      if (!a) return;
+      try { if (soundEnabled) { a.currentTime = 0; a.play().catch(() => { }); } } catch (e) { }
+    }
+    function stopBackgroundMusic() {
+      const a = document.getElementById('bg-music');
+      if (!a) return;
+      try { a.pause(); a.currentTime = 0; } catch (e) { }
+    }
+
+    // Start bg music: try autoplay now, fallback to start on first user interaction
+    let _bgInitAttached = false;
+    function ensureBgInit() {
+      if (_bgInitAttached) return;
+      _bgInitAttached = true;
+      const a = document.getElementById('bg-music');
+      if (a && soundEnabled) {
+        try {
+          // try play immediately
+          const p = a.play();
+          if (p && p.catch) {
+            p.catch(() => {
+              // autoplay blocked: attach one-click starter
+              function tryStart() { startBackgroundMusic(); document.removeEventListener('click', tryStart); }
+              document.addEventListener('click', tryStart);
+            });
+          }
+        } catch (e) {
+          // fallback to click
+          function tryStart() { startBackgroundMusic(); document.removeEventListener('click', tryStart); }
+          document.addEventListener('click', tryStart);
+        }
+      } else {
+        // if audio missing or disabled, still attach click fallback to be safe
+        function tryStart() { startBackgroundMusic(); document.removeEventListener('click', tryStart); }
+        document.addEventListener('click', tryStart);
+      }
+    }
+
+    // Envelope pool (7 types) - each has id, type, title, emoji, description, used flag
+    const envelopes = [
+      { id: 'env1', type: 'hint', title: 'GỢI Ý', emoji: '💡', desc: 'Nhận 1 gợi ý cho câu hỏi tiếp theo', used: false },
+      { id: 'env2', type: 'life', title: '+1 MẠNG', emoji: '❤️', desc: 'Thêm 1 cơ hội khi trả lời sai', used: false },
+      { id: 'env3', type: 'points', title: '+9 ĐIỂM', emoji: '⭐', desc: 'Nhận thêm 9 điểm cho câu trả lời đúng', used: false },
+      { id: 'env4', type: 'smallPoints', title: '+3 ĐIỂM', emoji: '✨', desc: 'Nhận thêm 3 điểm cho câu trả lời đúng', used: false },
+      { id: 'env5', type: 'doublePoints', title: 'GẤP ĐÔI', emoji: '🔥', desc: 'Câu trả lời đúng tiếp theo được nhân đôi', used: false },
+      { id: 'env6', type: 'megaPoints', title: 'SIÊU CẤP', emoji: '👑', desc: 'Nhận ngay +20 điểm thưởng cực lớn!', used: false },
+      { id: 'env7', type: 'extraLife', title: '+2 MẠNG', emoji: '💖', desc: 'Nhận thêm 2 mạng', used: false }
+    ];
+
+    // Helper: get available envelopes
+    function getAvailableEnvelopes() {
+      return envelopes.filter(e => !e.used);
+    }
+
+    // Populate envelope grid with up to 3 random unused envelopes
+    function populateEnvelopes() {
+      const grid = document.getElementById('envelope-grid');
+      grid.innerHTML = '';
+
+      const available = getAvailableEnvelopes();
+      if (available.length === 0) return;
+
+      // Shuffle and take up to 3
+      const shuffled = available.sort(() => 0.5 - Math.random());
+      const toShow = shuffled.slice(0, Math.min(3, shuffled.length));
+
+      toShow.forEach((env, idx) => {
+        const container = document.createElement('div');
+        container.className = 'envelope-container';
+        container.innerHTML = `
+          <div id="${env.id}" class="envelope-card" onclick="flipEnvelope('${env.id}')">
+            <div class="envelope-front">
+              <div class="envelope-flap"></div>
+              <div class="gold-stripe"></div>
+              <div style="font-size: 60px; margin-bottom: 10px;">🧧</div>
+              <div style="color: #fbbf24; font-weight: bold; font-size: 16px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">LÌ XÌ ${idx + 1}</div>
+              <div style="color: #fcd34d; font-size: 12px; margin-top: 5px;">?????</div>
+            </div>
+            <div class="envelope-back">
+              <div style="font-size: 50px; margin-bottom: 10px;">${env.emoji}</div>
+              <div style="color: #7b341e; font-weight: bold; font-size: 20px;">${env.title}</div>
+              <div style="color: #92400e; font-size: 13px; margin-top: 5px;">${env.desc}</div>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(container);
+      });
+    }
+
+    // Update the top-left score panel
+    function updateScorePanel() {
+      const ptsEl = document.getElementById('score-panel-points');
+      const livesEl = document.getElementById('score-panel-lives');
+      const bonusEl = document.getElementById('score-panel-bonus');
+      const display = document.getElementById('score-display');
+      if (ptsEl) ptsEl.textContent = String(score);
+      if (livesEl) livesEl.textContent = String(lives);
+      if (bonusEl) bonusEl.textContent = String(bonusPoints);
+      if (display) display.textContent = `${getAnsweredCount()}/5`;
+    }
+
+    function getAnsweredCount() {
+      return answeredQuestions.reduce((sum, v) => sum + (v ? 1 : 0), 0);
+    }
+
+    // Initialize puzzle grid
+    function initPuzzle() {
+      const container = document.getElementById('puzzle-container');
+      container.innerHTML = '';
+
+      for (let i = 0; i < 4; i++) {
+        const row = Math.floor(i / 2);
+        const col = i % 2;
+
+        const piece = document.createElement('div');
+        piece.className = 'puzzle-piece relative w-full h-full cursor-pointer transition-all duration-300';
+        piece.id = `piece-${i}`;
+        piece.innerHTML = `
+          <div class="puzzle-front absolute inset-0 bg-gradient-to-br from-amber-800 to-amber-950 flex items-center justify-center">
+            <div class="text-center">
+              <span class="text-4xl">❓</span>
+              <p class="text-amber-400/70 text-xs mt-1">Câu ${i + 1}</p>
+            </div>
+          </div>
+          <div class="puzzle-back absolute inset-0 overflow-hidden">
+            <div class="w-full h-full" style="
+              background-image: url('${hoianImageUrl}');
+              background-size: 200% 200%;
+              background-position: ${col * 100}% ${row * 100}%;
+            "></div>
+          </div>
+        `;
+        piece.addEventListener('click', () => jumpToQuestion(i));
+        container.appendChild(piece);
+      }
+    }
+
+    function jumpToQuestion(index) {
+      // Don't jump if we are in the middle of Question 5 milestone or if it's currently Q5
+      if (currentQuestion === 4) return;
+      // Don't jump to already attempted questions
+      if (attemptedQuestions[index]) return;
+
+      currentQuestion = index;
+      renderQuestion();
+
+      // Flash the question area to show it changed
+      const area = document.getElementById('question-area');
+      area.classList.remove('fade-in');
+      void area.offsetWidth; // trigger reflow
+      area.classList.add('fade-in');
+    }
+
+    // Reveal puzzle piece
+    function revealPiece(index) {
+      const piece = document.getElementById(`piece-${index}`);
+      if (piece && !piece.dataset.revealed) {
+        piece.classList.add('revealed');
+        piece.dataset.revealed = '1';
+
+        // increment stars and animate
+        starCount = Math.min(4, starCount + 1);
+        updateStarRow();
+        // show praise (keep visual), but remove the 'correct' tone per request
+        showPraise();
+        // mascot happy briefly
+        const mascot = document.getElementById('mascot');
+        if (mascot) { mascot.classList.add('happy'); setTimeout(() => mascot.classList.remove('happy'), 900); }
+      }
+
+      // Update progress
+      const progressEl = document.getElementById(`progress-${index + 1}`);
+      if (progressEl) {
+        progressEl.classList.remove('bg-amber-900/50');
+        progressEl.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
+      }
+    }
+
+    function updateStarRow() {
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById(`star-${i}`);
+        if (!el) continue;
+        if (i <= starCount) el.classList.add('on'); else el.classList.remove('on');
+      }
+      // update pieces in score panel
+      const piecesEl = document.getElementById('score-panel-pieces');
+      if (piecesEl) piecesEl.textContent = `${getAnsweredCount()}/5`;
+    }
+
+    function showPraise() {
+      const texts = ['Tuyệt lắm!', 'Xuất sắc!', 'Giỏi quá!', 'Cố lên!'];
+      const banner = document.getElementById('praise-banner');
+      const txt = document.getElementById('praise-text');
+      if (!banner || !txt) return;
+      txt.textContent = texts[Math.floor(Math.random() * texts.length)];
+      banner.classList.add('show');
+      setTimeout(() => banner.classList.remove('show'), 1400);
+    }
+
+    // Render current question
+    function renderQuestion() {
+      const q = quizData[currentQuestion];
+      const qArea = document.getElementById('question-area');
+      const qNum = document.getElementById('question-number');
+      const qTopic = document.getElementById('question-topic');
+      const qText = document.getElementById('question-text');
+
+      // Reset styles
+      qArea.classList.remove('golden-question');
+      qText.classList.remove('golden-text', 'text-2xl');
+
+      if (currentQuestion === 4) {
+        // Special Golden Question styling
+        qArea.classList.add('golden-question', 'fade-in');
+        qNum.innerHTML = "✨ THỬ THÁCH VÀNG ✨";
+        qNum.className = "bg-gradient-to-r from-yellow-400 to-amber-600 text-white px-6 py-2 rounded-full text-sm font-bold shadow-[0_0_15px_rgba(251,191,36,0.5)]";
+        qTopic.textContent = "🏆 CÂU HỎI CUỐI CÙNG";
+        qTopic.className = "text-yellow-200 text-xs font-bold bg-amber-950/80 px-3 py-1 rounded-full border border-yellow-500/30";
+        qText.classList.add('golden-text', 'text-2xl');
+      } else {
+        qNum.textContent = `❓ Câu ${currentQuestion + 1}/5`;
+        qNum.className = "bg-gradient-to-r from-amber-500 to-orange-500 text-amber-950 px-4 py-2 rounded-full text-sm font-bold shadow-lg";
+        qTopic.textContent = q.topic;
+        qTopic.className = "text-amber-300 text-xs font-bold bg-amber-950/50 px-3 py-1 rounded-full";
+      }
+
+      // Update Puzzle Highlights
+      for (let i = 0; i < 4; i++) {
+        const p = document.getElementById(`piece-${i}`);
+        if (p) {
+          if (i === currentQuestion) p.classList.add('active-piece');
+          else p.classList.remove('active-piece');
+        }
+      }
+
+      qText.textContent = q.question;
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      const optionLabels = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        if (currentQuestion === 4) {
+          btn.className = 'option-btn w-full text-left px-4 py-4 bg-amber-900/40 hover:bg-amber-800/60 border-2 border-yellow-600/50 rounded-2xl text-yellow-100 transition-all font-bold';
+        } else {
+          btn.className = 'option-btn w-full text-left px-4 py-3 bg-orange-200/60 hover:bg-orange-300/60 border border-orange-400/50 rounded-xl text-orange-950 transition-all font-medium';
+        }
+
+        btn.innerHTML = `
+          <span class="inline-flex items-center justify-center w-7 h-7 ${currentQuestion === 4 ? 'bg-yellow-500 text-amber-950' : 'bg-orange-400/50 text-orange-700'} rounded-full mr-3 font-bold text-sm">${optionLabels[index]}</span>
+          <span class="${currentQuestion === 4 ? 'text-base md:text-lg' : 'text-sm md:text-base'}">${option}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(index));
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById('feedback').classList.add('hidden');
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.classList.add('hidden');
+
+      // Update next button text
+      if (currentQuestion === 4) {
+        nextBtn.innerHTML = '🏆 XEM KẾT QUẢ CHUNG CUỘC 🏆';
+        nextBtn.className = "w-full max-w-sm mx-auto mt-6 py-4 bg-gradient-to-r from-yellow-500 via-orange-500 to-pink-500 text-white font-black text-xl rounded-2xl shadow-[0_10px_25px_rgba(249,115,22,0.4)] hover:scale-105 active:scale-95 transition-all animate-pulse";
+      } else {
+        nextBtn.innerHTML = '🚀 Câu tiếp theo!';
+        nextBtn.className = "w-full max-w-sm mx-auto mt-6 py-4 bg-gradient-to-r from-orange-400 to-pink-500 text-white font-bold text-lg rounded-2xl shadow-lg hover:scale-105 active:scale-95 transition-all";
+      }
+
+      document.getElementById('score-display').textContent = `${getAnsweredCount()}/5`;
+      updateScorePanel();
+    }
+
+    // Handle answer selection
+    function handleAnswer(selectedIndex) {
+      const q = quizData[currentQuestion];
+      const buttons = Array.from(document.querySelectorAll('.option-btn'));
+      const feedback = document.getElementById('feedback');
+      const feedbackText = document.getElementById('feedback-text');
+
+      const isCorrect = selectedIndex === q.correct;
+
+      // If correct answer chosen
+      if (isCorrect) {
+        buttons[selectedIndex].classList.add('correct');
+        buttons.forEach(btn => btn.disabled = true);
+
+        score += bonusPoints > 0 ? bonusPoints : 1;
+        bonusPoints = 0;
+        answeredQuestions[currentQuestion] = true;
+        attemptedQuestions[currentQuestion] = true;
+        revealPiece(currentQuestion);
+
+        feedback.className = 'mt-4 p-4 rounded-xl text-center bg-emerald-500/30 border-2 border-emerald-400 relative z-20 shadow-lg fade-in';
+        feedbackText.className = 'font-bold text-white text-lg drop-shadow-lg';
+        feedbackText.textContent = '✅ CHÍNH XÁC! MẢNH GHÉP ĐÃ MỞ! 🎉';
+
+        if (!givenRewards[currentQuestion] && currentQuestion < 4) {
+          givenRewards[currentQuestion] = true;
+          createConfetti(true);
+        } else {
+          createConfetti(false);
+        }
+
+        feedback.classList.remove('hidden');
+        document.getElementById('score-display').textContent = `${getAnsweredCount()}/5`;
+        updateScorePanel();
+        setTimeout(() => { document.getElementById('next-btn').classList.remove('hidden'); }, 1000);
+        return;
+      }
+
+      // Wrong answer chosen
+      // If player has a spare life: consume it, hide the wrong option, allow retry without revealing correct answer
+      if (lives > 0) {
+        lives--;
+
+        // Hide the wrong button so it can't be chosen again
+        const wrongBtn = buttons[selectedIndex];
+        if (wrongBtn) {
+          wrongBtn.style.display = 'none';
+          wrongBtn.dataset.removed = 'true';
+        }
+
+        // Re-enable any remaining (not removed) buttons
+        buttons.forEach(b => {
+          if (!b.dataset.removed) b.disabled = false;
+        });
+
+        // Show a brief notice but do NOT reveal correct answer
+        feedback.classList.remove('hidden');
+        feedback.className = 'mt-4 p-4 rounded-xl text-center bg-orange-500/20 border-2 border-orange-400 relative z-20 shadow-lg';
+        feedbackText.className = 'font-bold text-white text-lg drop-shadow-lg';
+        feedbackText.textContent = `❌ Sai — bạn còn ${lives} mạng. Đáp án sai đã ẩn, hãy thử lại.`;
+
+        setTimeout(() => { feedback.classList.add('hidden'); }, 1400);
+        return;
+      }
+
+      // No lives left: reveal wrong + correct and show feedback/next
+      attemptedQuestions[currentQuestion] = true;
+      buttons.forEach(btn => btn.disabled = true);
+      const selBtn = buttons[selectedIndex];
+      if (selBtn) selBtn.classList.add('wrong');
+      const correctBtn = buttons[q.correct];
+      if (correctBtn) correctBtn.classList.add('correct');
+
+      feedback.classList.remove('hidden');
+      feedback.className = 'mt-4 p-4 rounded-xl text-center bg-orange-500/30 border-2 border-orange-400 relative z-20 shadow-lg fade-in';
+      feedbackText.className = 'font-bold text-white text-lg drop-shadow-lg';
+      feedbackText.textContent = `❌ CHƯA ĐÚNG! Ảnh vẫn còn bí ẩn...`;
+
+      document.getElementById('score-display').textContent = `${getAnsweredCount()}/5`;
+      updateScorePanel();
+      setTimeout(() => { document.getElementById('next-btn').classList.remove('hidden'); }, 1000);
+    }
+
+    function nextQuestion() {
+      hintUsed = false;
+
+      // Special case: if we just finished the golden question, show results
+      if (currentQuestion === 4) {
+        showFinalResult();
+        return;
+      }
+
+      // Check if all puzzle questions (0-3) are attempted
+      const allAttempted = attemptedQuestions.slice(0, 4).every(v => v);
+
+      if (allAttempted) {
+        // All 4 pieces ATTEMPTED -> move to Golden Challenge
+        currentQuestion = 4;
+        showPuzzleMilestone();
+      } else {
+        // Find next unattempted question starting from current + 1
+        let nextIdx = (currentQuestion + 1) % 4;
+        let found = false;
+        
+        // Loop at most 4 times to find an unattempted question
+        for (let i = 0; i < 4; i++) {
+          if (!attemptedQuestions[nextIdx]) {
+            found = true;
+            break;
+          }
+          nextIdx = (nextIdx + 1) % 4;
+        }
+
+        if (found) {
+          currentQuestion = nextIdx;
+          renderQuestion();
+        } else {
+          // This case should logically not be reached if allAttempted is false,
+          // but as a fallback move to golden challenge
+          currentQuestion = 4;
+          showPuzzleMilestone();
+        }
+      }
+    }
+
+    function showPuzzleMilestone() {
+      // Hide helper bits
+      document.getElementById('question-area').classList.add('hidden');
+      document.getElementById('puzzle-helper-text').classList.add('hidden');
+
+      const overlay = document.getElementById('puzzle-complete-overlay');
+      const correctCount = answeredQuestions.slice(0, 4).filter(Boolean).length;
+      const isComplete = correctCount === 4;
+
+      overlay.classList.remove('hidden');
+      overlay.innerHTML = `
+        <div class="text-center p-4 md:p-5 puzzle-complete-msg flex flex-col items-center h-full justify-between">
+          <div class="flex-1 flex flex-col items-center justify-center gap-2">
+            <div class="text-5xl md:text-7xl mb-1">${isComplete ? '🏆' : '🧩'}</div>
+            <h3 class="text-2xl md:text-3xl font-black text-white italic mb-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]">
+              ${isComplete ? 'TUYỆT VỜI!' : 'XONG RỒI!'}
+            </h3>
+            <p class="text-yellow-200 font-bold text-base md:text-lg px-2 leading-tight">
+              ${isComplete ? 'Bạn đã mở khoá toàn bộ hình ảnh!' : `Bạn đã mở khoá ${correctCount}/4 mảnh ghép.`}
+            </p>
+          </div>
+
+          <div class="flex flex-col items-center gap-2 mb-2">
+             <div class="animate-bounce text-xl md:text-2xl">👇</div>
+             <button onclick="startGoldenChallenge()" class="px-6 py-3 md:px-8 md:py-3.5 bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600 text-amber-950 font-black text-lg md:text-xl rounded-full shadow-[0_0_20px_rgba(251,191,36,0.6)] hover:scale-105 active:scale-95 transition-all border-4 border-white whitespace-nowrap">
+                BẮT ĐẦU ĐOÁN ẢNH
+             </button>
+             <p class="text-white/90 text-[11px] md:text-xs italic mt-1 max-w-[200px] leading-tight">🌟 Dự đoán đúng để nhận danh hiệu "Huyền Thoại"! 🌟</p>
+          </div>
+        </div>
+      `;
+
+      if (isComplete) {
+        createConfetti(false);
+        setTimeout(() => { for (let i = 0; i < 2; i++) setTimeout(() => createConfetti(false), i * 400); }, 200);
+      }
+    }
+
+    function startGoldenChallenge() {
+      document.getElementById('puzzle-complete-overlay').classList.add('hidden');
+      document.getElementById('question-area').classList.remove('hidden');
+      document.getElementById('puzzle-helper-text').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    // NÂNG CẤP: Lật bao lì xì để xem phần thưởng bên trong
+    function flipEnvelope(envId) {
+      // Reset flipped/selected state for visible envelopes
+      const grid = document.getElementById('envelope-grid');
+      grid.querySelectorAll('.envelope-card').forEach(c => c.classList.remove('flipped', 'selected'));
+
+      // Lật bao lì xì được chọn
+      const envelopeEl = document.getElementById(envId);
+      if (!envelopeEl) return;
+      envelopeEl.classList.add('flipped', 'selected');
+
+      // Lưu phần thưởng đã chọn (store id)
+      selectedReward = envId;
+
+      // Hide manual confirm button (we'll auto-confirm)
+      const confirmBtn = document.getElementById('confirm-reward-btn');
+      if (confirmBtn) confirmBtn.classList.add('hidden');
+
+      // Auto-select the reward after a short delay so flip animation is visible
+      setTimeout(() => {
+        selectReward();
+      }, 700);
+    }
+
+    // NÂNG CẤP: Chọn phần thưởng sau khi đã xem
+    function selectReward() {
+      if (!selectedReward) {
+        alert('Vui lòng chọn một bao lì xì trước!');
+        return;
+      }
+
+      // Find envelope object by id
+      const env = envelopes.find(e => e.id === selectedReward);
+      if (!env) return;
+
+      // Mark used so it won't appear next time
+      env.used = true;
+
+      // Đóng popup
+      document.getElementById('reward-popup').classList.add('hidden');
+
+      // Hiển thị thông báo phần thưởng
+      showRewardNotification(env.type);
+
+      // Áp dụng phần thưởng theo type (simple effects)
+      switch (env.type) {
+        case 'hint':
+          setTimeout(() => showHint(), 800);
+          break;
+        case 'life':
+          lives += 1;
+          break;
+        case 'points':
+          bonusPoints += 9;
+          break;
+        case 'smallPoints':
+          bonusPoints += 3;
+          break;
+        case 'doublePoints':
+          bonusPoints = Math.max(bonusPoints, 2);
+          break;
+        case 'megaPoints':
+          bonusPoints += 20;
+          break;
+        case 'extraLife':
+          lives += 2;
+          break;
+        default:
+          break;
+      }
+
+      // Reset selectedReward
+      selectedReward = null;
+
+      // Update UI after applying rewards
+      updateScorePanel();
+      updateStarRow();
+
+      // Chuyển sang câu tiếp theo sau khi chọn phần thưởng
+      setTimeout(() => {
+        nextQuestion();
+      }, 1200);
+    }
+
+    // NÂNG CẤP: Hiển thị thông báo phần thưởng đẹp mắt
+    function showRewardNotification(type) {
+      const notification = document.getElementById('reward-notification');
+
+      let emoji = '';
+      let title = '';
+      let description = '';
+
+      if (type === 'hint') {
+        emoji = '💡';
+        title = 'GỢI Ý!';
+        description = 'Bạn sẽ nhận được 1 gợi ý cho câu hỏi tiếp theo';
+      } else if (type === 'life') {
+        emoji = '❤️';
+        title = '+1 MẠNG!';
+        description = 'Bạn có thêm 1 cơ hội khi trả lời sai';
+      } else if (type === 'points') {
+        emoji = '⭐';
+        title = '+9 ĐIỂM!';
+        description = 'Câu trả lời đúng tiếp theo sẽ được cộng 9 điểm';
+      } else if (type === 'smallPoints') {
+        emoji = '✨';
+        title = '+3 ĐIỂM';
+        description = 'Nhận thêm 3 điểm cho câu trả lời đúng';
+      } else if (type === 'doublePoints') {
+        emoji = '🔥';
+        title = 'GẤP ĐÔI';
+        description = 'Câu trả lời đúng tiếp theo được nhân đôi';
+      } else if (type === 'megaPoints') {
+        emoji = '👑';
+        title = 'SIÊU CẤP!';
+        description = 'Nhận ngay +20 điểm thưởng cực lớn!';
+      } else if (type === 'extraLife') {
+        emoji = '💖';
+        title = '+2 MẠNG';
+        description = 'Nhận thêm 2 mạng';
+      }
+
+      notification.innerHTML = `
+        <div class="reward-emoji">${emoji}</div>
+        <div class="reward-text">${title}</div>
+        <div class="reward-description">${description}</div>
+      `;
+
+      notification.classList.remove('hidden');
+
+      setTimeout(() => {
+        notification.classList.add('hidden');
+      }, 2000);
+      // play open sound for rewards
+      playSound('open');
+    }
+
+    // Đóng popup chọn lì xì
+    function closeRewardPopup() {
+      document.getElementById('reward-popup').classList.add('hidden');
+      nextQuestion();
+    }
+
+    // Show hint
+    function showHint() {
+      const q = quizData[currentQuestion];
+      const correctOption = q.options[q.correct];
+      const feedback = document.getElementById('feedback');
+      const feedbackText = document.getElementById('feedback-text');
+
+      feedback.classList.remove('hidden');
+      feedback.className = 'mt-4 p-4 rounded-xl text-center bg-blue-500/30 border-2 border-blue-400 relative z-20 shadow-lg';
+      feedbackText.className = 'font-bold text-white text-lg drop-shadow-lg';
+      feedbackText.textContent = `💡 GỢI Ý: Đáp án bắt đầu bằng "${correctOption.substring(0, 2)}..."`;
+      hintUsed = true;
+    }
+
+    // Show final result
+    function showFinalResult() {
+      const finalRes = document.getElementById('final-result');
+      const finalScore = document.getElementById('final-score');
+
+      // Complete cleanup: Hide game UI and any previous overlays
+      document.getElementById('main-game-layout').classList.add('hidden');
+      document.getElementById('puzzle-complete-overlay').classList.add('hidden');
+
+      finalRes.classList.remove('hidden');
+      finalRes.classList.add('fade-in');
+
+      const totalCorrect = getAnsweredCount();
+      finalScore.textContent = `Bạn đã trả lời đúng ${totalCorrect}/5 câu hỏi!`;
+
+      // stop background music when game ends
+      stopBackgroundMusic();
+
+      if (totalCorrect === 5) {
+        // Grand Finale
+        finalRes.innerHTML = `
+          <div class="text-center">
+            <div class="text-8xl mb-6 animate-bounce">👑</div>
+            <h2 class="title-font text-4xl md:text-6xl font-black mb-4 golden-text italic">HUYỀN THOẠI HỘI AN</h2>
+            <div class="bg-yellow-500/20 border-2 border-yellow-500 rounded-3xl p-6 mb-8 backdrop-blur-md">
+              <p class="text-yellow-100 text-2xl font-bold mb-2">⭐ 5/5 XUẤT SẮC! ⭐</p>
+              <p class="text-amber-200">Bạn đã chinh phục hoàn toàn mọi kiến thức và mở khoá trọn vẹn vẻ đẹp của Phố Cổ.</p>
+            </div>
+            <div class="flex flex-col gap-4 items-center">
+              <button onclick="restartGame()" class="px-10 py-4 bg-gradient-to-r from-yellow-400 via-orange-500 to-pink-500 text-amber-950 font-black text-xl rounded-full shadow-[0_10px_30px_rgba(249,115,22,0.4)] hover:scale-110 transition-transform">
+                🔄 CHINH PHỤC LẠI
+              </button>
+            </div>
+          </div>
+        `;
+        // Blast confetti several times
+        for (let i = 0; i < 5; i++) setTimeout(() => createConfetti(false), i * 500);
+      } else {
+        // Normal result (already in HTML but we can refine it here if we want)
+        // Let's just keep the existing HTML for non-perfect scores but update text
+      }
+
+      // Redundant logic removed to prevent overlapping
+    }
+
+
+
+    let originalFinalResultHTML = "";
+    window.addEventListener('DOMContentLoaded', () => {
+      originalFinalResultHTML = document.getElementById('final-result').innerHTML;
+    });
+
+    // Restart game
+    function restartGame() {
+      // Show game UI again
+      document.getElementById('main-game-layout').classList.remove('hidden');
+      document.getElementById('puzzle-complete-overlay').classList.add('hidden');
+      document.getElementById('final-result').classList.add('hidden');
+      document.getElementById('question-area').classList.remove('hidden');
+      document.getElementById('puzzle-helper-text').classList.remove('hidden');
+
+      currentQuestion = 0;
+      score = 0;
+      answeredQuestions = [false, false, false, false, false];
+      attemptedQuestions = [false, false, false, false, false];
+      givenRewards = [false, false, false, false, false];
+      lives = 0;
+      bonusPoints = 0;
+      hintUsed = false;
+      selectedReward = null;
+      starCount = 0;
+
+      // Restore final result UI
+      const finalRes = document.getElementById('final-result');
+      finalRes.innerHTML = originalFinalResultHTML;
+      // Re-attach restart listener if it was based on ID (already handled by onclick in my new HTML but good for original)
+      const btn = document.getElementById('restart-btn');
+      if (btn) btn.addEventListener('click', restartGame);
+
+      // Reset envelopes
+      envelopes.forEach(e => e.used = false);
+
+      // Reset progress indicators
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`progress-${i}`);
+        if (el) el.className = 'w-8 h-2 rounded-full bg-amber-900/50 transition-all duration-300';
+      }
+
+      // Reset UI
+      document.getElementById('puzzle-complete-overlay').classList.add('hidden');
+      document.getElementById('final-result').classList.add('hidden');
+      document.getElementById('question-area').classList.remove('hidden');
+      document.getElementById('puzzle-helper-text').classList.remove('hidden');
+
+
+      initPuzzle();
+      renderQuestion();
+      updateScorePanel();
+    }
+
+    // Create fireworks animation
+    function createConfetti(showReward = false) {
+      const fireworksEmojis = ['🎆', '🎇', '✨', '🌟', '💥', '🔥', '⭐', '💫'];
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+
+      for (let i = 0; i < 32; i++) {
+        const firework = document.createElement('div');
+        firework.className = 'fireworks';
+        firework.textContent = fireworksEmojis[Math.floor(Math.random() * fireworksEmojis.length)];
+
+        const angle = (i / 32) * Math.PI * 2;
+        const baseDistance = 150;
+        const randomVariation = Math.random() * 50 - 25;
+        const distance = baseDistance + randomVariation;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance;
+
+        firework.style.left = centerX + 'px';
+        firework.style.top = centerY + 'px';
+        firework.style.setProperty('--tx', tx + 'px');
+        firework.style.setProperty('--ty', ty + 'px');
+        firework.style.fontSize = (1.8 + Math.random() * 1) + 'rem';
+
+        const delayGroup = Math.floor(i / 8);
+        firework.style.animationDelay = (delayGroup * 0.05) + 's';
+
+        if (Math.random() > 0.6) {
+          firework.classList.add('spinning');
+        }
+
+        document.body.appendChild(firework);
+
+        setTimeout(() => firework.remove(), 1500);
+      }
+
+      // Show reward popup (populate 3 random unused envelopes)
+      if (showReward) {
+        setTimeout(() => {
+          const available = getAvailableEnvelopes();
+          if (available.length > 0) {
+            populateEnvelopes();
+            document.getElementById('reward-popup').classList.remove('hidden');
+          }
+        }, 800);
+      }
+    }
+
+    // Event listeners
+    document.getElementById('next-btn').addEventListener('click', nextQuestion);
+    document.getElementById('restart-btn').addEventListener('click', restartGame);
+
+
+    // Initialize UI states
+    document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔈';
+    updateStarRow();
+    updateScorePanel();
+    // prepare background music init on first interaction
+    ensureBgInit();
+
+    // Initialize game
+    initPuzzle();
+    renderQuestion();
+  </script>
+</body>
+
+</html>
